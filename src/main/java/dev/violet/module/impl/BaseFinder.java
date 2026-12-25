@@ -1,5 +1,6 @@
 package dev.violet.module.impl;
 
+import dev.violet.gui.Notify;
 import dev.violet.event.TickEvent;
 import dev.violet.module.*;
 import dev.violet.module.Module;
@@ -31,12 +32,12 @@ public class BaseFinder extends Module {
             String dim = mc.level.dimension().identifier().getPath();
             if (!seen.add(server + dim + pos)) continue;
             String line = server + " " + dim + " X=" + pos.getMiddleBlockX() + " Z=" + pos.getMiddleBlockZ() + " storage=" + count;
-            mc.player.sendSystemMessage(Component.literal("[Violet] " + line));
+            Notify.show(Component.literal("[Violet] " + line));
             try {
                 Files.writeString(FabricLoader.getInstance().getGameDir().resolve("violet-bases.txt"),
                     line + System.lineSeparator(), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
             } catch (IOException ex) {
-                mc.player.sendSystemMessage(Component.literal("[Violet] Could not save: " + ex.getMessage()));
+                Notify.show(Component.literal("[Violet] Could not save: " + ex.getMessage()));
             }
         }
     }

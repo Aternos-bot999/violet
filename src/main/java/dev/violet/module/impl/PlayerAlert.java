@@ -1,5 +1,6 @@
 package dev.violet.module.impl;
 
+import dev.violet.gui.Notify;
 import dev.violet.event.TickEvent;
 import dev.violet.module.*;
 import dev.violet.module.Module;
@@ -19,12 +20,17 @@ public class PlayerAlert extends Module {
                 if (p == me) continue;
                 now.add(p.getUUID());
                 if (near.contains(p.getUUID())) continue;
-                me.sendSystemMessage(Component.literal(String.format("[Violet] %s, %.0f blocks, XYZ %d %d %d",
+                Notify.show(Component.literal(String.format("[Violet] %s, %.0f blocks, XYZ %d %d %d",
                     p.getName().getString(), me.distanceTo(p), p.getBlockX(), p.getBlockY(), p.getBlockZ())));
             }
             near.clear();
             near.addAll(now);
         });
+    }
+
+    @Override protected void onEnable() {
+        near.clear();
+        Notify.show(Component.literal("Player alert is on"));
     }
 
     @Override protected void onDisable() { near.clear(); }

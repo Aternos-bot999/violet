@@ -7,6 +7,9 @@ import dev.violet.setting.Setting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
+import com.mojang.blaze3d.platform.InputConstants;
+import org.lwjgl.glfw.GLFW;
 import net.minecraft.network.chat.Component;
 import java.util.*;
 
@@ -20,6 +23,7 @@ public class ClickGui extends Screen {
     private int wx, wy, ww, wh;
     private float scroll, indicator = -1;
     private Setting.Slider sliding;
+    private Module binding;
 
     public ClickGui() { super(Component.literal("Violet")); }
 
@@ -59,6 +63,9 @@ public class ClickGui extends Screen {
             Draw.rounded(c, x, y, w, ROW - 3, 5, hover ? 0xFF25252F : 0xFF1A1A21);
             c.fill(x, y + 5, x + 2, y + ROW - 8, Theme.alpha(Theme.accent(y / 8), (int) (on * 255)));
             c.text(font, m.name, x + 9, y + 7, Theme.mix(0xFF9A9AA6, 0xFFFFFFFF, on));
+            String bind = m == binding ? "press a key..." : m.key > 0
+                ? "[" + InputConstants.Type.KEYSYM.getOrCreate(m.key).getDisplayName().getString() + "]" : "";
+            c.text(font, bind, x + w - 36 - font.width(bind), y + 7, 0xFF707080);
             Draw.rounded(c, x + w - 30, y + 5, 22, 11, 5, Theme.mix(0xFF34343F, Theme.accent(y / 8), on));
             Draw.rounded(c, x + w - 28 + (int) (on * 11), y + 7, 7, 7, 3, 0xFFFFFFFF);
             y += ROW;
@@ -97,6 +104,7 @@ public class ClickGui extends Screen {
         for (Module m : Violet.MODULES.in(tab)) {
             if (in(mx, my, x, y, w, ROW)) {
                 if (ev.button() == 0) m.toggle();
+                else if (ev.button() == 2) binding = m;
                 else if (ev.button() == 1 && !EXPANDED.remove(m)) EXPANDED.add(m);
                 return true;
             }
@@ -114,6 +122,15 @@ public class ClickGui extends Screen {
                 y += SUB;
             }
         }
+        return true;
+    }
+
+    @Override public boolean keyPressed(KeyEvent ev) {
+        if (binding == null) return super.keyPressed(ev);
+        // Escape or Delete removes the hotkey
+        binding.key = ev.key() == GLFW.GLFW_KEY_ESCAPE || ev.key() == GLFW.GLFW_KEY_DELETE ? -1 : ev.key();
+        binding = null;
+        Keys.save();
         return true;
     }
 

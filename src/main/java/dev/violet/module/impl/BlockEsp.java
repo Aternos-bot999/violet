@@ -33,6 +33,15 @@ public class BlockEsp extends Module {
         choice("Obsidian", false, "obsidian");
         choice("Emeralds", false, "emerald_ore", "deepslate_emerald_ore");
         choice("Gold", false, "gold_ore", "deepslate_gold_ore", "nether_gold_ore");
+        choice("Iron", false, "iron_ore", "deepslate_iron_ore");
+        choice("Redstone", false, "redstone_ore", "deepslate_redstone_ore");
+        choice("Lapis", false, "lapis_ore", "deepslate_lapis_ore");
+        choice("Coal", false, "coal_ore", "deepslate_coal_ore");
+        choice("Copper", false, "copper_ore", "deepslate_copper_ore");
+        choice("Quartz", false, "nether_quartz_ore");
+        choice("Chests", false, "chest", "trapped_chest", "ender_chest", "barrel");
+        choice("Shulkers", false, "shulker_box", "white_shulker_box", "orange_shulker_box", "magenta_shulker_box", "light_blue_shulker_box", "yellow_shulker_box", "lime_shulker_box", "pink_shulker_box", "gray_shulker_box", "light_gray_shulker_box", "cyan_shulker_box", "purple_shulker_box", "blue_shulker_box", "brown_shulker_box", "green_shulker_box", "red_shulker_box", "black_shulker_box");
+        choice("Redstone builds", false, "redstone_wire", "repeater", "comparator", "piston", "sticky_piston", "observer", "hopper");
         listen(TickEvent.class, e -> { if (ticks++ % 40 == 0) scan(e.mc()); });
         listen(WorldEvent.class, e -> {
             for (BlockPos pos : found)
@@ -70,8 +79,12 @@ public class BlockEsp extends Module {
             s -> wanted.contains(BuiltInRegistries.BLOCK.getKey(s.getBlock()).toString());
 
         int r = (int) radius.value, cx = mc.player.getBlockX() >> 4, cz = mc.player.getBlockZ() >> 4;
-        for (int dx = -r; dx <= r; dx++)
-            for (int dz = -r; dz <= r; dz++) {
+        List<int[]> order = new ArrayList<>();
+        for (int x = -r; x <= r; x++)
+            for (int z = -r; z <= r; z++) order.add(new int[]{x, z});
+        order.sort(Comparator.comparingInt(o -> o[0] * o[0] + o[1] * o[1]));
+        for (int[] o : order) {
+                int dx = o[0], dz = o[1];
                 var chunk = mc.level.getChunkSource().getChunkNow(cx + dx, cz + dz);
                 if (chunk == null) continue;
                 var sections = chunk.getSections();
@@ -83,7 +96,7 @@ public class BlockEsp extends Module {
                         int x = n & 15, z = n >> 4 & 15, y = n >> 8;
                         if (!match.test(section.getBlockState(x, y, z))) continue;
                         found.add(new BlockPos(((cx + dx) << 4) + x, baseY + y, ((cz + dz) << 4) + z));
-                        if (found.size() >= 800) return; // keep the frame rate usable
+                        if (found.size() >= 2000) return; // keep the frame rate usable
                     }
                 }
             }

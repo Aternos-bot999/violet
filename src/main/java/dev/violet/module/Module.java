@@ -12,6 +12,7 @@ public abstract class Module {
     public final List<Setting> settings = new ArrayList<>();
     private final List<Runnable> on = new ArrayList<>(), off = new ArrayList<>();
     private boolean enabled;
+    public int key = -1;
 
     protected Module(String name, Category category) { this.name = name; this.category = category; }
 

@@ -16,7 +16,9 @@ public class ModuleManager {
             new TriggerBot(), new SwordBot(), new ChatMacro(), new Freecam(), new ModuleListHud(),
             new BlockEsp(), new Panic(),
             new HitboxExpander(), new AimAssist(), new NameProtect(), new CustomFov(),
-            new SusChunks(), new RegionMap(), new FriendGuard());
+            new SusChunks(), new RegionMap(), new FriendGuard(),
+            new Speed(), new Spider(), new Step(), new HighJump(),
+            new AutoEat(), new AutoWalk(), new DeathPoint(), new ElytraWarning(), new AutoRocket());
     }
 
     public List<Module> all() { return modules; }

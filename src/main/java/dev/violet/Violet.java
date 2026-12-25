@@ -28,6 +28,7 @@ public class Violet implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         MODULES.init();
+        dev.violet.module.Keys.load();
         var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("violet", "main"));
         KeyMapping macro = key("key.violet.macro", GLFW.GLFW_KEY_H, category);
         KeyMapping panic = key("key.violet.panic", GLFW.GLFW_KEY_END, category);
@@ -38,10 +39,14 @@ public class Violet implements ClientModInitializer {
             while (open.consumeClick()) mc.gui.setScreen(new ClickGui());
             while (macro.consumeClick()) enable(dev.violet.module.impl.ChatMacro.class);
             while (panic.consumeClick()) enable(dev.violet.module.impl.Panic.class);
+            if (mc.player != null) dev.violet.module.Keys.tick(mc);
             if (mc.player != null) BUS.post(new TickEvent(mc));
         });
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("violet", "hud"),
-            (graphics, delta) -> BUS.post(new HudEvent(graphics)));
+            (graphics, delta) -> {
+                BUS.post(new HudEvent(graphics));
+                dev.violet.gui.Notify.render(graphics);
+            });
         LevelRenderEvents.BEFORE_GIZMOS.register(context -> BUS.post(new WorldEvent()));
     }
 }
