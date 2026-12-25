@@ -18,7 +18,7 @@ public class ModuleManager {
             new HitboxExpander(), new AimAssist(), new NameProtect(), new CustomFov(),
             new SusChunks(), new RegionMap(), new FriendGuard(),
             new Speed(), new Spider(), new Step(), new HighJump(),
-            new AutoEat(), new AutoWalk(), new DeathPoint(), new ElytraWarning(), new AutoRocket());
+            new AutoEat(), new AutoWalk(), new DeathPoint(), new ElytraWarning(), new AutoRocket(), new ElytraControl());
     }
 
     public List<Module> all() { return modules; }
