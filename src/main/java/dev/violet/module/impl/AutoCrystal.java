@@ -29,7 +29,7 @@ public class AutoCrystal extends Module {
         var me = mc.player;
         if (mc.gui.screen() != null || !me.getMainHandItem().is(Items.END_CRYSTAL)) return;
         Player target = mc.level.players().stream()
-            .filter(p -> p != me && p.isAlive() && !p.isCreative() && !p.isSpectator() && me.distanceTo(p) < 8)
+            .filter(p -> p != me && p.isAlive() && !FriendGuard.isFriend(p) && !p.isCreative() && !p.isSpectator() && me.distanceTo(p) < 8)
             .findFirst().orElse(null);
         if (target == null) return;
 

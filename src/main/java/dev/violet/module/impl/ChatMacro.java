@@ -26,10 +26,14 @@ public class ChatMacro extends Module {
             if (Files.notExists(file)) Files.write(file, List.of("gg", "/spawn", "/home"));
             var lines = Files.readAllLines(file);
             int i = (int) line.value - 1;
-            if (i >= lines.size() || lines.get(i).isBlank()) return;
+            if (i >= lines.size() || lines.get(i).isBlank()) {
+                mc.player.sendSystemMessage(Component.literal("[Violet] Line " + (i + 1) + " is empty in " + file));
+                return;
+            }
             String text = lines.get(i);
             if (text.startsWith("/")) mc.player.connection.sendCommand(text.substring(1));
             else mc.player.connection.sendChat(text);
+            mc.player.sendSystemMessage(Component.literal("[Violet] Sent: " + text));
         } catch (IOException ex) {
             mc.player.sendSystemMessage(Component.literal("[Violet] Macro file error: " + ex.getMessage()));
         }

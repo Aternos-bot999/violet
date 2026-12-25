@@ -21,7 +21,7 @@ public class KillAura extends Module {
             var me = mc.player;
             if (mc.gui.screen() != null || me.isSpectator() || me.getAttackStrengthScale(0) < 1) return;
             mc.level.getEntitiesOfClass(LivingEntity.class, me.getBoundingBox().inflate(range.value),
-                    t -> t != me && t.isAlive() && me.distanceTo(t) <= range.value && wanted(t))
+                    t -> t != me && t.isAlive() && !FriendGuard.isFriend(t) && me.distanceTo(t) <= range.value && wanted(t))
                 .stream().min(Comparator.comparingDouble(me::distanceTo))
                 .ifPresent(t -> {
                     mc.gameMode.attack(me, t);

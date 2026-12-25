@@ -1,0 +1,2 @@
+{ "required": true, "package": "dev.violet.mixin", "compatibilityLevel": "JAVA_25",
+  "client": ["OptionAccessor"], "injectors": { "defaultRequire": 1 } }

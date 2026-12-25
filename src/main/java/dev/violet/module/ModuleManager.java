@@ -13,7 +13,10 @@ public class ModuleManager {
             new Fly(), new Esp(), new KillAura(), new BaseFinder(),
             new FightBot(), new AntiAfk(), new PlayerAlert(),
             new AutoTotem(), new AutoCrystal(), new SpamCrystal(),
-            new TriggerBot(), new SwordBot(), new ChatMacro());
+            new TriggerBot(), new SwordBot(), new ChatMacro(), new Freecam(), new ModuleListHud(),
+            new BlockEsp(), new Panic(),
+            new HitboxExpander(), new AimAssist(), new NameProtect(), new CustomFov(),
+            new SusChunks(), new RegionMap(), new FriendGuard());
     }
 
     public List<Module> all() { return modules; }

@@ -10,133 +10,126 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import java.util.*;
 
+/** One window: category sidebar, module cards with switches, settings under each card. */
 public class ClickGui extends Screen {
-    private static final int W = 112, ROW = 16;
-    private static final int BG = 0xF0141414, HOVER = 0xFF242424, ACCENT = 0xFF8A2BE2,
-                             TEXT = 0xFFEDEDED, MUTED = 0xFF909090;
-
-    private static final class Panel {
-        final Category category; int x, y = 24; boolean open = true;
-        Panel(Category c, int x) { category = c; this.x = x; }
-    }
-
-    // static: positions and expanded state survive closing the menu
-    private static final List<Panel> PANELS = new ArrayList<>();
+    private static final int SIDE = 84, ROW = 24, SUB = 18, HEAD = 30;
+    private static Category tab = Category.RENDER;
     private static final Set<Module> EXPANDED = new HashSet<>();
-    static {
-        for (Category c : Category.values()) PANELS.add(new Panel(c, 8 + c.ordinal() * (W + 6)));
-    }
-
-    private Panel dragging;
+    private final Map<Module, Float> switches = new HashMap<>();
+    private final long opened = System.currentTimeMillis();
+    private int wx, wy, ww, wh;
+    private float scroll, indicator = -1;
     private Setting.Slider sliding;
-    private int dragX, dragY, slideX;
 
     public ClickGui() { super(Component.literal("Violet")); }
 
     @Override public boolean isPauseScreen() { return false; }
 
     @Override public void extractBackground(GuiGraphicsExtractor c, int mx, int my, float delta) {
-        c.fill(0, 0, width, height, 0x60000000); // dim instead of vanilla blur
+        c.fillGradient(0, 0, width, height, 0x90080010, 0xB0200830);
     }
 
     @Override public void extractRenderState(GuiGraphicsExtractor c, int mx, int my, float delta) {
-        super.extractRenderState(c, mx, my, delta);
-        for (Panel p : PANELS) {
-            Draw.rounded(c, p.x, p.y, W, panelHeight(p), 5, BG);
-            String title = p.category.name().charAt(0) + p.category.name().substring(1).toLowerCase();
-            if (p.category == Category.HUD) title = "HUD";
-            c.text(font, title, p.x + 7, p.y + 5, TEXT);
-            c.fill(p.x + 6, p.y + ROW - 1, p.x + W - 6, p.y + ROW, ACCENT);
-            if (!p.open) continue;
+        ww = Math.min(380, width - 20); wh = Math.min(240, height - 20);
+        float t = Math.min(1, (System.currentTimeMillis() - opened) / 250f);
+        float ease = 1 - (1 - t) * (1 - t) * (1 - t);
+        wx = (width - ww) / 2; wy = (height - wh) / 2 + (int) ((1 - ease) * 30);
 
-            int y = p.y + ROW + 2;
-            for (Module m : Violet.MODULES.in(p.category)) {
-                if (inside(mx, my, p.x, y)) c.fill(p.x + 2, y, p.x + W - 2, y + ROW, HOVER);
-                if (m.isEnabled()) c.fill(p.x + 2, y + 2, p.x + 4, y + ROW - 2, ACCENT);
-                c.text(font, m.name, p.x + 8, y + 4, m.isEnabled() ? TEXT : MUTED);
-                y += ROW;
-                if (!EXPANDED.contains(m)) continue;
-                for (Setting s : m.settings) { drawSetting(c, s, p.x, y); y += ROW; }
-            }
+        for (int i = 6; i > 0; i--) // soft glow
+            Draw.rounded(c, wx - i, wy - i, ww + i * 2, wh + i * 2, 8 + i, Theme.alpha(Theme.accent(0), 10));
+        Draw.rounded(c, wx, wy, ww, wh, 8, 0xF4101014);
+        for (int x = 8; x < ww - 8; x += 4)
+            c.fill(wx + x, wy, wx + Math.min(x + 4, ww - 8), wy + 2, Theme.accent(x / 16));
+        c.text(font, "VIOLET", wx + 12, wy + 12, Theme.accent(0));
+        c.text(font, tab.name(), wx + SIDE + 10, wy + 12, 0xFFEDEDED);
+
+        float target = wy + HEAD + tab.ordinal() * ROW;
+        indicator = indicator < 0 ? target : indicator + (target - indicator) * 0.3f;
+        Draw.rounded(c, wx + 6, (int) indicator, SIDE - 12, ROW - 4, 5, Theme.alpha(Theme.accent(0), 70));
+        for (Category cat : Category.values())
+            c.text(font, cat.name(), wx + 14, wy + HEAD + cat.ordinal() * ROW + 6, cat == tab ? 0xFFFFFFFF : 0xFF8A8A96);
+
+        c.enableScissor(wx + SIDE, wy + HEAD, wx + ww, wy + wh - 6);
+        int x = wx + SIDE + 6, w = ww - SIDE - 12, y = wy + HEAD - (int) scroll;
+        for (Module m : Violet.MODULES.in(tab)) {
+            boolean hover = in(mx, my, x, y, w, ROW - 3);
+            float on = switches.getOrDefault(m, m.isEnabled() ? 1f : 0f);
+            on += ((m.isEnabled() ? 1 : 0) - on) * 0.25f;
+            switches.put(m, on);
+            Draw.rounded(c, x, y, w, ROW - 3, 5, hover ? 0xFF25252F : 0xFF1A1A21);
+            c.fill(x, y + 5, x + 2, y + ROW - 8, Theme.alpha(Theme.accent(y / 8), (int) (on * 255)));
+            c.text(font, m.name, x + 9, y + 7, Theme.mix(0xFF9A9AA6, 0xFFFFFFFF, on));
+            Draw.rounded(c, x + w - 30, y + 5, 22, 11, 5, Theme.mix(0xFF34343F, Theme.accent(y / 8), on));
+            Draw.rounded(c, x + w - 28 + (int) (on * 11), y + 7, 7, 7, 3, 0xFFFFFFFF);
+            y += ROW;
+            if (!EXPANDED.contains(m)) continue;
+            for (Setting s : m.settings) { setting(c, s, x + 8, y, w - 16); y += SUB; }
         }
+        c.disableScissor();
     }
 
-    private void drawSetting(GuiGraphicsExtractor c, Setting s, int x, int y) {
-        String label = switch (s) {
-            case Setting.Bool b -> b.name + ": " + (b.value ? "on" : "off");
-            case Setting.Mode m -> m.name + ": " + m.get();
-            case Setting.Slider sl -> sl.name + ": " + (float) sl.value;
+    private void setting(GuiGraphicsExtractor c, Setting s, int x, int y, int w) {
+        String value = switch (s) {
+            case Setting.Bool b -> b.value ? "ON" : "OFF";
+            case Setting.Mode m -> m.get();
+            case Setting.Slider sl -> String.valueOf(Math.round(sl.value * 10) / 10.0);
         };
+        c.text(font, s.name, x, y + 3, 0xFFB0B0BC);
+        c.text(font, value, x + w - font.width(value), y + 3, Theme.accent(y / 8));
         if (s instanceof Setting.Slider sl) {
-            int fill = (int) ((W - 20) * (sl.value - sl.min) / (sl.max - sl.min));
-            c.fill(x + 10, y + 13, x + W - 10, y + 15, HOVER);
-            c.fill(x + 10, y + 13, x + 10 + fill, y + 15, ACCENT);
+            int fill = (int) (w * (sl.value - sl.min) / (sl.max - sl.min));
+            c.fill(x, y + 13, x + w, y + 15, 0xFF2C2C36);
+            c.fill(x, y + 13, x + fill, y + 15, Theme.accent(y / 8));
         }
-        c.text(font, label, x + 10, y + 3, MUTED);
     }
 
-    private int panelHeight(Panel p) {
-        int rows = 1;
-        if (p.open) for (Module m : Violet.MODULES.in(p.category))
-            rows += 1 + (EXPANDED.contains(m) ? m.settings.size() : 0);
-        return rows * ROW + 5;
-    }
-
-    private boolean inside(double mx, double my, int x, int y) {
-        return mx >= x && mx < x + W && my >= y && my < y + ROW;
+    private static boolean in(double mx, double my, int x, int y, int w, int h) {
+        return mx >= x && mx < x + w && my >= y && my < y + h;
     }
 
     @Override public boolean mouseClicked(MouseButtonEvent ev, boolean twice) {
-        double mx = ev.x(), my = ev.y(); int button = ev.button();
-        // reverse order: the panel drawn on top gets the click
-        for (int i = PANELS.size() - 1; i >= 0; i--) {
-            Panel p = PANELS.get(i);
-            if (inside(mx, my, p.x, p.y)) {
-                if (button == 1) p.open = !p.open;
-                else { dragging = p; dragX = (int) mx - p.x; dragY = (int) my - p.y; }
-                PANELS.add(PANELS.remove(i));
+        double mx = ev.x(), my = ev.y();
+        for (Category cat : Category.values())
+            if (in(mx, my, wx, wy + HEAD + cat.ordinal() * ROW, SIDE, ROW)) { tab = cat; scroll = 0; return true; }
+        if (!in(mx, my, wx + SIDE, wy + HEAD, ww - SIDE, wh - HEAD - 6)) return super.mouseClicked(ev, twice);
+
+        int x = wx + SIDE + 6, w = ww - SIDE - 12, y = wy + HEAD - (int) scroll;
+        for (Module m : Violet.MODULES.in(tab)) {
+            if (in(mx, my, x, y, w, ROW)) {
+                if (ev.button() == 0) m.toggle();
+                else if (ev.button() == 1 && !EXPANDED.remove(m)) EXPANDED.add(m);
                 return true;
             }
-            if (!p.open) continue;
-            int y = p.y + ROW + 2;
-            for (Module m : Violet.MODULES.in(p.category)) {
-                if (inside(mx, my, p.x, y)) {
-                    if (button == 0) m.toggle();
-                    else if (button == 1 && !EXPANDED.remove(m)) EXPANDED.add(m);
+            y += ROW;
+            if (!EXPANDED.contains(m)) continue;
+            for (Setting s : m.settings) {
+                if (in(mx, my, x, y, w, SUB)) {
+                    switch (s) {
+                        case Setting.Bool b -> b.value = !b.value;
+                        case Setting.Mode mode -> mode.next();
+                        case Setting.Slider sl -> { sliding = sl; slide(mx); }
+                    }
                     return true;
                 }
-                y += ROW;
-                if (!EXPANDED.contains(m)) continue;
-                for (Setting s : m.settings) {
-                    if (inside(mx, my, p.x, y)) {
-                        switch (s) {
-                            case Setting.Bool b -> b.value = !b.value;
-                            case Setting.Mode mode -> mode.next();
-                            case Setting.Slider sl -> { sliding = sl; slideX = p.x + 10; slide(mx); }
-                        }
-                        return true;
-                    }
-                    y += ROW;
-                }
+                y += SUB;
             }
         }
-        return super.mouseClicked(ev, twice);
+        return true;
     }
 
-    private void slide(double mx) { sliding.set((mx - slideX) / (W - 20)); }
+    private void slide(double mx) { sliding.set((mx - (wx + SIDE + 14)) / (ww - SIDE - 28)); }
+
+    @Override public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        int total = 0;
+        for (Module m : Violet.MODULES.in(tab)) total += ROW + (EXPANDED.contains(m) ? m.settings.size() * SUB : 0);
+        scroll = Math.clamp(scroll - (float) sy * 16, 0f, (float) Math.max(0, total - (wh - HEAD - 6)));
+        return true;
+    }
 
     @Override public boolean mouseDragged(MouseButtonEvent ev, double dx, double dy) {
-        double mx = ev.x(), my = ev.y();
-        if (sliding != null) slide(mx);
-        if (dragging != null) {
-            dragging.x = Math.clamp((int) mx - dragX, 0, Math.max(0, width - W));
-            dragging.y = Math.clamp((int) my - dragY, 0, Math.max(0, height - ROW));
-        }
+        if (sliding != null) slide(ev.x());
         return true;
     }
 
-    @Override public boolean mouseReleased(MouseButtonEvent ev) {
-        dragging = null; sliding = null;
-        return true;
-    }
+    @Override public boolean mouseReleased(MouseButtonEvent ev) { sliding = null; return true; }
 }

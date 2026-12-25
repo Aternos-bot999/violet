@@ -22,7 +22,7 @@ public class FightBot extends Module {
     private void tick(Minecraft mc) {
         var me = mc.player;
         var target = mc.level.players().stream()
-            .filter(p -> p != me && p.isAlive() && !p.isSpectator() && !p.isCreative()
+            .filter(p -> p != me && p.isAlive() && !FriendGuard.isFriend(p) && !p.isSpectator() && !p.isCreative()
                     && me.distanceTo(p) <= search.value)
             .min(Comparator.comparingDouble(me::distanceTo)).orElse(null);
         if (target == null || mc.gui.screen() != null || me.isSpectator()) { stop(mc); return; }

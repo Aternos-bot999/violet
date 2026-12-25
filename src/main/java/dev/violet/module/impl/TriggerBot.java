@@ -15,7 +15,7 @@ public class TriggerBot extends Module {
             var mc = e.mc();
             var me = mc.player;
             if (mc.gui.screen() != null || me.getAttackStrengthScale(0) < 1) return;
-            if (mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof LivingEntity t && t.isAlive()) {
+            if (mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof LivingEntity t && t.isAlive() && !FriendGuard.isFriend(t)) {
                 mc.gameMode.attack(me, t);
                 me.swing(InteractionHand.MAIN_HAND);
             }

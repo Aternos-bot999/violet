@@ -16,14 +16,28 @@ public class Violet implements ClientModInitializer {
     public static final EventBus BUS = new EventBus();
     public static final ModuleManager MODULES = new ModuleManager();
 
+    private static KeyMapping key(String name, int code, KeyMapping.Category category) {
+        return KeyMappingHelper.registerKeyMapping(new KeyMapping(name, code, category));
+    }
+
+    private static void enable(Class<?> type) {
+        for (var m : MODULES.all())
+            if (type.isInstance(m) && !m.isEnabled()) m.toggle();
+    }
+
     @Override
     public void onInitializeClient() {
         MODULES.init();
+        var category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("violet", "main"));
+        KeyMapping macro = key("key.violet.macro", GLFW.GLFW_KEY_H, category);
+        KeyMapping panic = key("key.violet.panic", GLFW.GLFW_KEY_END, category);
         KeyMapping open = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.violet.open",
-            GLFW.GLFW_KEY_RIGHT_SHIFT, KeyMapping.Category.register(Identifier.fromNamespaceAndPath("violet", "main"))));
+            GLFW.GLFW_KEY_RIGHT_SHIFT, category));
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.consumeClick()) mc.gui.setScreen(new ClickGui());
+            while (macro.consumeClick()) enable(dev.violet.module.impl.ChatMacro.class);
+            while (panic.consumeClick()) enable(dev.violet.module.impl.Panic.class);
             if (mc.player != null) BUS.post(new TickEvent(mc));
         });
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("violet", "hud"),

@@ -21,7 +21,7 @@ public class SwordBot extends Module {
     private void tick(Minecraft mc) {
         var me = mc.player;
         var target = mc.level.players().stream()
-            .filter(p -> p != me && p.isAlive() && !p.isCreative() && !p.isSpectator() && me.distanceTo(p) < 16)
+            .filter(p -> p != me && p.isAlive() && !FriendGuard.isFriend(p) && !p.isCreative() && !p.isSpectator() && me.distanceTo(p) < 16)
             .min(Comparator.comparingDouble(me::distanceTo)).orElse(null);
         if (target == null || mc.gui.screen() != null || me.isSpectator()) { stop(mc); return; }
 
